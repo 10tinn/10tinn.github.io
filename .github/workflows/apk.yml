@@ -29,6 +29,6 @@ jobs:
         run: JAVA_HOME="$JAVA_HOME_17_X64" "$RUNNER_TEMP/gradle-8.9/bin/gradle" --no-daemon assembleRelease
       - name: Periksa dan rilis
         run: |
-          mv android/app/build/outputs/apk/release/app-release.apk Jepret.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs Jepret.apk
-          gh release create "v$NOMOR" Jepret.apk --title "Jepret 1.$NOMOR" --notes "Unduh Jepret.apk lalu pasang."
+          mv android/app/build/outputs/apk/release/app-release.apk Noira.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs Noira.apk
+          gh release create "v$NOMOR" Noira.apk --title "Noira 1.$NOMOR" --notes "Unduh Noira.apk lalu pasang."

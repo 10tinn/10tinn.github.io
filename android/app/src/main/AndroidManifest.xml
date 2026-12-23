@@ -5,7 +5,7 @@
         <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
     </queries>
-    <application android:label="Jepret" android:icon="@mipmap/ikon" android:allowBackup="true" android:supportsRtl="true">
+    <application android:label="Noira" android:icon="@mipmap/ikon" android:allowBackup="true" android:supportsRtl="true">
         <meta-data android:name="asset_statements" android:resource="@string/pernyataan" />
         <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:exported="true">
