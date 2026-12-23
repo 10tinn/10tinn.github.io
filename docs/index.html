@@ -190,7 +190,7 @@ const rnd = s => { let a = s * 1e4 | 0; return () => { a = a * 1664525 + 1013904
 const POP = [[[60, 6, 90], [255, 45, 120], [255, 225, 60]], [[8, 40, 110], [30, 190, 230], [255, 250, 190]], [[110, 10, 20], [255, 120, 30], [255, 240, 120]], [[10, 70, 50], [60, 210, 120], [250, 255, 200]]];
 const FX = [
   ['asli', 'Asli', () => {}],
-  ['hd', 'HD', (d, w, h) => { for (let i = 0; i < d.length; i += 4) { const a = (d[i] - 127.5) * 1.05 + 127.5, b = (d[i + 1] - 127.5) * 1.05 + 127.5, c = (d[i + 2] - 127.5) * 1.05 + 127.5, l = a * .213 + b * .715 + c * .072; d[i] = clamp(l + (a - l) * 1.16); d[i + 1] = clamp(l + (b - l) * 1.16); d[i + 2] = clamp(l + (c - l) * 1.16); } crisp(d, w, h, .45); }],
+  ['hd', 'HD', (d, w, h) => hdFoto(d, w, h)],
   ['cerah', 'Cerah', (d, w, h) => { lift(d, w, h, 136); skin(d, w, h, .5); tone(1.12, 1.05, 3)(d); }],
   ['mulus', 'Mulus', (d, w, h) => { lift(d, w, h, 140); skin(d, w, h, .85); glow(d, w, h, .18); tone(1.06, 1.02, 2, 1.02, 1, 1.01)(d); }],
   ['korea', 'Korea', (d, w, h) => { lift(d, w, h, 148, .56); skin(d, w, h, .6); tone(.9, .94, 5, 1.01, 1, 1.03, 10)(d); }],
@@ -626,7 +626,7 @@ async function openCam() {
     if (no !== noCam || $('#cam').hidden) { baru1.getTracks().forEach(t => t.stop()); return; } // sudah ada permintaan lain, atau layarnya sudah ditinggal
     stream = baru1; baru1.getVideoTracks()[0].onended = () => { if (stream === baru1) { stopCam(); $('#curtain').hidden = false; $('#msg').textContent = 'Kameranya terputus.'; $('#open').textContent = 'Buka kamera'; $('#shot').disabled = $('#flip').disabled = true; } };
     video.srcObject = stream; await video.play(); if (stream !== baru1) return;
-    $('#curtain').hidden = true; $('#shot').disabled = $('#flip').disabled = false; cancelAnimationFrame(loop); S.zoom = 1; S.ev = 0; S.torch = false; izinAda = true; ctl(); if (GLX) GLX.reset(); setTimeout(() => { lapis(); indera(); }, 300); if (!SIN.k) lepasKunci(); SIN.z = +$('#ctl [aria-label=Zoom]').value; if (!openCam.g) { openCam.g = 1; setTimeout(gambarAlbum, 1500); } baru = 0; seen = -1; video.cancelVideoFrameCallback?.(hitung.id); hitung.id = video.requestVideoFrameCallback?.(hitung); live.w = 0; live.t0 = 0; live(); setTimeout(turKamera, 900); if (caps0.focusMode?.includes('continuous')) cam({ focusMode: 'continuous' });
+    $('#curtain').hidden = true; $('#shot').disabled = $('#flip').disabled = false; cancelAnimationFrame(loop); S.zoom = 1; S.ev = 0; S.torch = false; izinAda = true; ctl(); if (GLX) GLX.reset(); HDS.P = null; HDS.t0 = 0; setTimeout(() => { lapis(); indera(); }, 300); if (!SIN.k) lepasKunci(); SIN.z = +$('#ctl [aria-label=Zoom]').value; if (!openCam.g) { openCam.g = 1; setTimeout(gambarAlbum, 1500); } baru = 0; seen = -1; video.cancelVideoFrameCallback?.(hitung.id); hitung.id = video.requestVideoFrameCallback?.(hitung); live.w = 0; live.t0 = 0; live(); setTimeout(turKamera, 900); if (caps0.focusMode?.includes('continuous')) cam({ focusMode: 'continuous' });
   } catch (e) {
     if (no === noCam && lebar && !stream && e.name !== 'NotAllowedError') { lebar = false; if (!pindai) { simpanan.hapus('jepret-lebar'); toast('Kamera 0,5x tidak bisa dibuka'); return openCam(); } }
     if (no !== noCam || e.name === 'AbortError' && !stream) return; console.warn(e); stopCam(); $('#curtain').hidden = false; $('#shot').disabled = true; $('#flip').disabled = e.name === 'Insecure';
@@ -782,6 +782,54 @@ function fit(a, b, w, h, fine) {
 }
 let pv = 300, slow = 0, key = '', hold = null, seen = -1, baru = 0;
 const hitung = () => { baru++; if (stream) hitung.id = video.requestVideoFrameCallback?.(hitung); };
+// ================= MESIN HD: bintik dan bercak warna dibersihkan, garis dan tekstur ditegaskan, hitam dan warna disesuaikan dengan isi gambar
+function mesinHD(tampil) {
+  const c = make(2), g = c.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: !tampil, powerPreference: 'high-performance' }); if (!g) return null;
+  const V = 'attribute vec2 a;varying vec2 v;uniform float balik;void main(){v=vec2(a.x*.5+.5,balik>.5?.5-a.y*.5:a.y*.5+.5);gl_Position=vec4(a,0.,1.);}', prog = f => { const p = g.createProgram(); for (const [t, q] of [[g.VERTEX_SHADER, V], [g.FRAGMENT_SHADER, 'precision highp float;varying vec2 v;' + f]]) { const o = g.createShader(t); g.shaderSource(o, q); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.warn(g.getShaderInfoLog(o)); g.attachShader(p, o); } g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); return g.getProgramParameter(p, g.LINK_STATUS) ? p : null; };
+  const ambil = 'uniform sampler2D t;uniform vec4 crop;uniform float mir;vec3 S(vec2 p){p.x=mix(p.x,1.-p.x,mir);return texture2D(t,crop.xy+clamp(p,0.,1.)*crop.zw).rgb;}';
+  const K = prog(ambil + 'uniform vec2 px;void main(){vec3 s=vec3(0.);for(int y=0;y<3;y++)for(int x=0;x<3;x++)s+=S(v+(vec2(float(x),float(y))-1.)*px*.33);gl_FragColor=vec4(s/9.,1.);}');
+  const B = prog('uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec3(0.);float n=0.;for(int i=-6;i<=6;i++){float f=float(i),w=exp(-f*f/16.);s+=texture2D(t,v+px*f*1.5).rgb*w;n+=w;}gl_FragColor=vec4(s/n,1.);}');
+  const F = prog(ambil + `uniform sampler2D lo;uniform vec2 px;uniform float sg,hitam,putih,jenuh,kuat,ev,gam;
+float Y(vec3 c){return dot(c,vec3(.299,.587,.114));}
+void main(){vec3 c=S(v),b[8];float y=Y(c),mn=y,mx=y,ra=0.,r2=2.*pow(sg*2.4+.007,2.),n=1.,m=y;vec3 q=c;
+b[0]=S(v+vec2(px.x,0.));b[1]=S(v-vec2(px.x,0.));b[2]=S(v+vec2(0.,px.y));b[3]=S(v-vec2(0.,px.y));b[4]=S(v+px*1.5);b[5]=S(v-px*1.5);b[6]=S(v+vec2(px.x,-px.y)*1.5);b[7]=S(v+vec2(-px.x,px.y)*1.5);
+for(int i=0;i<8;i++){float z=Y(b[i]),d=z-y,w=exp(-d*d/r2);q+=b[i]*w;n+=w;m+=z;mn=min(mn,z);mx=max(mx,z);}m/=9.;
+float lebar=smoothstep(.006,.022,sg);if(lebar>0.){float yq=Y(q/n);for(int i=0;i<12;i++){float a=float(i)*2.4+.6,R=2.2+float(i)*.32;vec3 z=S(v+vec2(cos(a),sin(a))*px*R);float d=Y(z)-yq,w=exp(-d*d/r2)*lebar;q+=z*w;n+=w;}}q/=n;
+vec3 L=texture2D(lo,vec2(v.x,1.-v.y)).rgb;float yl=Y(L),yd=mix(y,Y(q),clamp(sg*60.,.1,1.)),e=yd-m,ae=abs(e);
+float tj=kuat*mix(1.5,.55,smoothstep(.008,.032,sg));e*=smoothstep(sg*.5,sg*1.6+.003,ae);float o=yd+clamp(e*tj,-.1,.1);float p=(mx-mn)*.14+.008;o=clamp(o,mn-p,mx+p);
+float dl=yd-yl;o+=clamp(dl*.3*kuat*smoothstep(sg*.4,sg*1.8+.004,abs(dl)),-.07,.07);
+float x=clamp((o*ev-hitam)/(putih-hitam),0.,1.);x=pow(x,gam);x=mix(x,x*x*(3.-2.*x),.12);
+vec3 k=q-Y(q),kl=L-yl;float dekat=exp(-pow((y-yl)/.09,2.))*clamp(sg*34.,0.,.9);k=mix(k,kl,dekat);
+float mxk=max(k.r,max(k.g,k.b)),mnk=min(k.r,min(k.g,k.b)),s0=mxk-mnk,kulit=k.r>k.g&&k.g>k.b?smoothstep(.02,.1,s0)*.55:0.;
+float sj=1.+(jenuh-1.)*(1.-smoothstep(.12,.6,s0))*(1.-kulit)*smoothstep(sg*.5,sg*2.+.01,s0+.004);k*=sj*clamp((x+.03)/(y*ev+.03),.7,1.7);
+x=clamp(x+max(0.,k.g-max(k.r,k.b)*.6)*.28,0.,1.);vec3 h=x+k;float hi=max(h.r,max(h.g,h.b));if(hi>1.)h=mix(h,vec3(x),clamp((hi-1.)/max(hi-x,.001),0.,1.)*.8);gl_FragColor=vec4(clamp(h,0.,1.),1.);}`);
+  if (!K || !B || !F) return null; g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+  const tex = () => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const [q, w] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, q, w); return t; }, src = tex(), kecil = [0, 1].map(() => ({ t: tex(), f: g.createFramebuffer() })), U = (p, n) => p[n] ||= g.getUniformLocation(p, n); let KW = 0, KH = 0, hilang = false; c.addEventListener('webglcontextlost', () => hilang = true);
+  const maks = g.getParameter(g.MAX_TEXTURE_SIZE);
+  return { c, maks, mati: () => hilang, lukis(q, w, h, P, o = {}) {
+    const sw = q.videoWidth || q.width, sh = q.videoHeight || q.height, z = Math.max(w / sw, h / sh) * (o.z || 1), cw = w / z / sw, ch = h / z / sh, crop = [(1 - cw) / 2, (1 - ch) / 2, cw, ch], kw = Math.min(w, 200), kh = Math.max(1, Math.round(kw * h / w)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    if (kw !== KW || kh !== KH) { KW = kw; KH = kh; for (const k of kecil) { g.bindTexture(g.TEXTURE_2D, k.t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, kw, kh, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, k.f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, k.t, 0); } }
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, src); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, q); const mir = o.mir ? 1 : 0;
+    g.viewport(0, 0, kw, kh); g.useProgram(K); g.bindFramebuffer(g.FRAMEBUFFER, kecil[0].f); g.uniform1f(U(K, 'balik'), 1); g.uniform4f(U(K, 'crop'), ...crop); g.uniform1f(U(K, 'mir'), mir); g.uniform2f(U(K, 'px'), 1 / kw, 1 / kh); g.drawArrays(g.TRIANGLES, 0, 3);
+    g.useProgram(B); g.uniform1f(U(B, 'balik'), 0); for (const [a, b, dx, dy] of [[0, 1, 1 / kw, 0], [1, 0, 0, 1 / kh]]) { g.bindTexture(g.TEXTURE_2D, kecil[a].t); g.bindFramebuffer(g.FRAMEBUFFER, kecil[b].f); g.uniform2f(U(B, 'px'), dx, dy); g.drawArrays(g.TRIANGLES, 0, 3); }
+    g.viewport(0, 0, w, h); g.useProgram(F); g.bindFramebuffer(g.FRAMEBUFFER, null); g.bindTexture(g.TEXTURE_2D, src); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, kecil[0].t); g.uniform1i(U(F, 't'), 0); g.uniform1i(U(F, 'lo'), 1); g.uniform1f(U(F, 'balik'), 1); g.uniform4f(U(F, 'crop'), ...crop); g.uniform1f(U(F, 'mir'), mir); const t = Math.max(1, w / 1080 * .95, w / cw / sw * .8); g.uniform2f(U(F, 'px'), t / w, t / h);
+    for (const [n, v] of [['sg', P.sg], ['hitam', P.hitam], ['putih', P.putih], ['jenuh', P.jenuh], ['gam', P.gam], ['kuat', o.kuat ?? 1], ['ev', o.ev || 1]]) g.uniform1f(U(F, n), v); g.drawArrays(g.TRIANGLES, 0, 3); g.activeTexture(g.TEXTURE0); return c;
+  } };
+}
+// Baca isi gambar: seberapa berbintik, di mana titik hitam dan putihnya, seberapa pucat warnanya
+function bacaHD(d, w, h, lama, sgPakai) {
+  const n = w * h, H = new Uint32Array(256), N = []; let sat1 = 0, sum = 0; for (let i = 0; i < n; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2], y = r * .299 + g * .587 + b * .114, a = Math.max(r, g, b); H[y | 0]++; sum += y; sat1 += a > 12 ? (a - Math.min(r, g, b)) / a : 0; } for (let y = 0; y + 7 <= h; y += 6) for (let x = 0; x + 7 <= w; x += 6) { let a = 0, b = 0, e = 0; for (let v = 0; v < 7; v++) for (let u = 0; u < 7; u++) { const k = d[((y + v) * w + x + u) * 4 + 1]; a += k; b += k * k; if (k < 6 || k > 249) e++; } if (e < 9) N.push(Math.sqrt(Math.max(0, b / 49 - (a / 49) ** 2))); } N.sort((a, b) => a - b); // kotak paling rata = bintik saja
+  const pct = p => { let s = 0; for (let i = 0; i < 256; i++) { s += H[i]; if (s >= n * p) return i; } return 255; }, lo = pct(.008), hi = pct(.992), rata = sum / n / 255, s = sat1 / n, sg = sgPakai ?? Math.min(.05, Math.max(0, (N[N.length * .12 | 0] || 0) - .8) / 255), gelap = Math.max(0, 1 - rata / .3), P = { sg, hitam: Math.min(.15, Math.max(0, lo / 255 - .085 + sg * (.6 + gelap * 1.5))), putih: Math.max(.66 + sg * 4, Math.min(1, hi / 255 + .05)), jenuh: 1 + Math.min(1.35, Math.max(.15, .42 / Math.max(.08, s) * .62)) * (1 - gelap * .5), gam: Math.min(.98, Math.max(.82 + sg * 4, Math.log(.52) / Math.log(Math.min(.9, Math.max(.08, rata))) * .5 + .5)) };
+  if (lama) for (const k in P) P[k] = lama[k] * .7 + P[k] * .3; return P;
+}
+let HDV = null, HDF1 = null; const HDS = { P: null, t: 0, w: 0, n: 0, t0: 0, lambat: 0 };
+function hdFoto(d, w, h) { HDF1 ??= mesinHD(false) || false; if (!HDF1 || HDF1.mati() || Math.max(w, h) > HDF1.maks || w < 40) return tone(1.18, 1.06, 0)(d); const s = make(w, h); s.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); const kw = Math.min(260, w), kh = Math.round(kw * h / w), k = make(kw, kh), kx = k.getContext('2d', { willReadFrequently: true }); kx.imageSmoothingQuality = 'medium'; kx.drawImage(s, 0, 0, kw, kh); const m = Math.min(260, w, h), sd = s.getContext('2d').getImageData(w - m >> 1, h - m >> 1, m, m).data, sg = bacaHD(sd, m, m).sg, o = HDF1.lukis(s, w, h, bacaHD(kx.getImageData(0, 0, kw, kh).data, kw, kh, null, sg)), y = make(w, h).getContext('2d', { willReadFrequently: true }); y.drawImage(o, 0, 0); d.set(y.getImageData(0, 0, w, h).data); }
+function hdLive(t) { // satu kali lukis per bingkai kamera; mundur sendiri kalau HP tidak kuat
+  if (HDS.lambat > 2) return null; if (!HDV) { HDV = mesinHD(true); if (!HDV) { HDS.lambat = 9; return null; } HDV.c.className = 'gl'; HDV.c.style.cssText = 'width:var(--kw);height:var(--kh);max-width:none;max-height:none'; $('#langsung').after(HDV.c); } if (HDV.mati()) { HDV.c.remove(); HDV = null; HDS.lambat++; return null; }
+  if (!HDS.P || t - HDS.t > 900) { HDS.t = t; const c = grab(140), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const m = make(120), mx = m.getContext('2d', { willReadFrequently: true }), vw = video.videoWidth, vh = video.videoHeight; mx.drawImage(video, vw / 2 - 60, vh / 2 - 60, 120, 120, 0, 0, 120, 120); HDS.P = bacaHD(d, c.width, c.height, HDS.P, bacaHD(mx.getImageData(0, 0, 120, 120).data, 120, 120).sg); }
+  const v = $('#view'), penuh = Math.min(720, Math.max(540, Math.round((v.clientWidth || 360) * devicePixelRatio))), w = VR && !HDS.lambat ? 1080 : HDS.w ||= penuh; HDS.n++; if (!HDS.t0 || t - HDS.t0 > 4000) HDS.t0 = 0; if (!HDS.t0) { HDS.t0 = t; HDS.n = 0; HDS.r0 = live.n; } else if (t - HDS.t0 > 2500 && !busy) { const s = (t - HDS.t0) / 1000, f = HDS.n / s, k = (live.n - HDS.r0) / s; if (k < 34 && f < 26) { HDS.lambat++; if (HDS.lambat === 2) HDS.w = 540; } HDS.t0 = 0; }
+  HDV.lukis(video, w, Math.round(w * ratio()), HDS.lambat ? { ...HDS.P, sg: Math.min(HDS.P.sg, .006) } : HDS.P, { z: caps0.zoom ? 1 : S.zoom, mir: front && S.mirror, ev: S.ev && !caps0.exposureCompensation ? 1 + S.ev / 100 : 1 }); HDV.c.hidden = false; return HDV.c;
+}
 // Tanpa efek, gambar kamera ditampilkan apa adanya: tajam dan lancar, tidak diolah per bingkai. Warna HD cukup lewat filter GPU.
 const HDF = 'contrast(1.05) saturate(1.16)', polosOn = () => (S.fx === 'asli' || S.fx === 'hd') && !MODE[S.mode].pre && !semuOn(), saringan = () => `${S.ev && !caps0.exposureCompensation ? `brightness(${1 + S.ev / 100}) ` : ''}${S.fx === 'hd' ? HDF : ''}` || 'none';
 function lukisKamera(x, W, H) { x.save(); x.filter = saringan(); cover(x, video, 0, 0, W, H, front && S.mirror, { z: caps0.zoom ? 1 : S.zoom, x: .5, y: .5 }); x.restore(); }
@@ -790,7 +838,7 @@ function live(t = 0) { const q = liveInti(t); if (q) { const g = q === 1 ? null 
 function liveInti(t) {
   loop = requestAnimationFrame(live); if (!stream || video.readyState < 2 || document.hidden) return; const P = MODE[S.mode].pre, v = $('#view');
   if (tape && t - tape.t > 90) { tape.t = t; tape.f.push(grab(tape.px)); if (tape.f.length > tape.max) tape.f.shift(); }
-  if ((live.n = (live.n || 0) + 1) % 120 === 0) dimCheck(grab(100)); const L = polosOn(); langsung(L); if (L) { if (!sinOn() && !VR || video.requestVideoFrameCallback && baru === seen) return; seen = baru; return 1; }
+  if ((live.n = (live.n || 0) + 1) % 120 === 0) dimCheck(grab(100)); const L = polosOn(), olah = L && S.fx === 'hd' && HDS.lambat < 3; if (HDV && !olah) HDV.c.hidden = true; if (olah) { if (video.requestVideoFrameCallback && baru === seen && live.zz === S.zoom) return; const q = hdLive(t); if (q) { seen = baru; live.zz = S.zoom; if (GLX) GLX.c.hidden = true; $('#langsung').hidden = true; return q; } } langsung(L); if (L) { if (!sinOn() && !VR || video.requestVideoFrameCallback && baru === seen) return; seen = baru; return 1; }
   const soft = (CAT.Cantik.includes(S.fx) || CAT.Retro.includes(S.fx)) && !HALUS.has(S.fx) && P !== dokumen, plain = S.fx === 'asli' && !P, G = soft && gpu(), z = caps0.zoom ? 1 : S.zoom, a = performance.now(); if (GLX) GLX.c.hidden = !G;
   if (G) {
     const now = S.fx + S.mode + v.height; if (now !== key) { key = now; hold = null; slow = 0; if (plain) G.polos(); }
@@ -802,7 +850,7 @@ function liveInti(t) {
   if (t < slow) return; const c = grab(pv); if (P) px(c, P); x.imageSmoothingEnabled = S.fx !== 'pixel'; x.drawImage(apply(c, S.fx, pv, S.shots.length, 1, c.height), 0, 0, W, H);
   const ms = performance.now() - a; live.ms = (live.ms || ms) * .85 + ms * .15; if (live.n % 6 === 0) { if (live.ms > 60 && pv > 240) pv -= 20; else if (live.ms < 28 && pv < 480) pv += 20; } slow = t + live.ms * .25; return v;
 }
-addEventListener('resize', () => live.w = 0);
+addEventListener('resize', () => { live.w = 0; if (!HDS.lambat) HDS.w = 0; });
 // Bersihkan bintik foto hanya kalau memang berbintik (tempat gelap), lalu kembalikan ketajaman garisnya.
 function bintik(c) { const w = Math.min(500, c.width), h = Math.min(500, c.height), d = c.getContext('2d').getImageData(c.width - w >> 1, c.height - h >> 1, w, h).data, g = gray(d, w * h), v = []; for (let y = 1; y < h - 1; y += 3) for (let x = 1; x < w - 1; x += 3) { const i = y * w + x; v.push(Math.abs(g[i - w - 1] - 2 * g[i - w] + g[i - w + 1] - 2 * g[i - 1] + 4 * g[i] - 2 * g[i + 1] + g[i + w - 1] - 2 * g[i + w] + g[i + w + 1])); } v.sort((a, b) => a - b); return v[v.length * .4 | 0] / 3.15; }
 async function bersih(c) { if (snap.ok) return c; const n = bintik(c); if (n < 4) return c; if (c.width > (S.hemat ? 1080 : 1440)) { const lb = S.hemat ? 1080 : 1440, t = make(lb, Math.round(lb * c.height / c.width)), y = t.getContext('2d', { willReadFrequently: true }); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, t.width, t.height); c = t; } say('Membersihkan foto…'); await wait(20); px(c, (d, w, h) => { const o = d.slice(), W = w * 4; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) for (let j = 0, i = (y * w + x) * 4; j < 3; j++, i++) { const a = o[i - 4], b = o[i + 4], e = o[i - W], f = o[i + W], lo = Math.min(a, b, e, f), hi = Math.max(a, b, e, f); if (o[i] < lo) d[i] = lo; else if (o[i] > hi) d[i] = hi; } smooth(d, w, h, Math.max(2, Math.round(w / 480)), Math.min(220, n * n * 2)); crisp(d, w, h, .45); }); say(''); return c; }
