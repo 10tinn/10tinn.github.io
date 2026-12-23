@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+def P = new Properties()
+rootProject.file('jepret.properties').withInputStream { P.load(it) }
+def nomor = (System.getenv('NOMOR') ?: '1').toInteger()
+
+android {
+    namespace 'com.jepret.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId P.getProperty('PAKET')
+        minSdk 23
+        targetSdk 35
+        versionCode nomor
+        versionName "1.${nomor}"
+        manifestPlaceholders = [host: P.getProperty('HOST')]
+    }
+    signingConfigs {
+        rilis {
+            storeFile file(System.getenv('FILE_KUNCI') ?: 'kunci.p12')
+            storeType 'PKCS12'
+            storePassword System.getenv('SANDI_KUNCI')
+            keyAlias 'jepret'
+            keyPassword System.getenv('SANDI_KUNCI')
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.rilis; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
